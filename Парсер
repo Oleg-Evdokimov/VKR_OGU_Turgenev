@@ -1,0 +1,1086 @@
+from google.colab import drive
+drive.mount('/content/drive')
+
+pip install selenium beautifulsoup4 requests webdriver-manager
+
+!apt-get update
+!apt-get install -y wget unzip
+!wget -q -O - https://dl-ssl.google.com/linux/linux_signing_key.pub | apt-key add -
+!echo "deb http://dl.google.com/linux/chrome/deb/ stable main" >> /etc/apt/sources.list.d/google-chrome.list
+!apt-get update
+!apt-get install -y google-chrome-stable
+!pip install selenium webdriver-manager beautifulsoup4 requests
+
+!pip install selenium webdriver-manager beautifulsoup4 requests
+import time
+import re
+from bs4 import BeautifulSoup
+from selenium import webdriver
+from selenium.webdriver.common.by import By
+from selenium.webdriver.chrome.service import Service
+from selenium.webdriver.support.ui import WebDriverWait
+from selenium.webdriver.support import expected_conditions as EC
+from webdriver_manager.chrome import ChromeDriverManager
+
+!pip install deep-translator
+
+from deep_translator import GoogleTranslator
+
+import time
+import json
+import re
+import os
+import requests
+import inspect
+from datetime import datetime
+from selenium import webdriver
+from selenium.webdriver.common.by import By
+from selenium.webdriver.chrome.service import Service
+from selenium.webdriver.support.ui import WebDriverWait
+from selenium.webdriver.support import expected_conditions as EC
+from webdriver_manager.chrome import ChromeDriverManager
+
+BASE_URL = "https://www.autohome.com.cn"
+DRIVE_DIR = "/content/drive/MyDrive/ВКР"
+BRANDS_FILE = os.path.join(DRIVE_DIR, "brands_correct_ids.json")
+PROGRESS_FILE = os.path.join(DRIVE_DIR, "download_all_progress.json")
+
+# Категории с английскими названиями
+CATEGORIES = {
+    1: "exterior",
+    10: "interior",
+    3: "seats",
+    12: "details",
+    53: "official"
+}
+
+# Словарь для перевода китайских названий брендов на английский
+BRAND_TRANSLATIONS = {
+    "大众": "Volkswagen",
+    "丰田": "Toyota",
+    "福特": "Ford",
+    "克莱斯勒": "Chrysler",
+    "雷诺": "Renault",
+    "菲亚特": "Fiat",
+    "现代": "Hyundai",
+    "标致": "Peugeot",
+    "本田": "Honda",
+    "宝马": "BMW",
+    "荣威": "Roewe",
+    "名爵": "MG",
+    "中华": "Zhonghua",
+    "哈飞": "Hafei",
+    "吉利汽车": "Geely",
+    "奇瑞": "Chery",
+    "北京越野": "BAW",
+    "东风": "Dongfeng",
+    "奥迪": "Audi",
+    "阿尔法·罗密欧": "Alfa_Romeo",
+    "阿斯顿·马丁": "Aston_Martin",
+    "奔驰": "Mercedes_Benz",
+    "布加迪": "Bugatti",
+    "别克": "Buick",
+    "宾利": "Bentley",
+    "保时捷": "Porsche",
+    "道奇": "Dodge",
+    "法拉利": "Ferrari",
+    "悍马": "Hummer",
+    "捷豹": "Jaguar",
+    "smart": "Smart",
+    "Jeep": "Jeep",
+    "凯迪拉克": "Cadillac",
+    "兰博基尼": "Lamborghini",
+    "路虎": "Land_Rover",
+    "莲花跑车": "Lotus_Cars",
+    "林肯": "Lincoln",
+    "雷克萨斯": "Lexus",
+    "铃木": "Suzuki",
+    "劳斯莱斯": "Rolls_Royce",
+    "迈巴赫": "Maybach",
+    "MINI": "MINI",
+    "玛莎拉蒂": "Maserati",
+    "马自达": "Mazda",
+    "欧宝": "Opel",
+    "讴歌": "Acura",
+    "帕加尼": "Pagani",
+    "起亚": "Kia",
+    "日产": "Nissan",
+    "萨博": "Saab",
+    "斯巴鲁": "Subaru",
+    "世爵": "Spyker",
+    "斯柯达": "Skoda",
+    "三菱": "Mitsubishi",
+    "双龙": "SsangYong",
+    "沃尔沃": "Volvo",
+    "雪佛兰": "Chevrolet",
+    "雪铁龙": "Citroen",
+    "英菲尼迪": "Infiniti",
+    "中兴": "ZTE",
+    "比亚迪": "BYD",
+    "长安": "Changan",
+    "长城": "Great_Wall",
+    "猎豹汽车": "Leopaard",
+    "北汽昌河": "Changhe",
+    "力帆汽车": "Lifan",
+    "东南": "Soueast",
+    "广汽传祺": "GAC_Trumpchi",
+    "金杯": "Jinbei",
+    "江汽集团": "JAC",
+    "华普": "Huapu",
+    "海马": "Haima",
+    "华泰": "Hawtai",
+    "陆风": "Landwind",
+    "莲花汽车": "Lotus_Auto",
+    "双环": "Shuanghuan",
+    "红旗": "Hongqi",
+    "大发": "Daihatsu",
+    "永源": "Jonway",
+    "众泰": "Zotye",
+    "奔腾": "Bestune",
+    "福田": "Foton",
+    "黄海": "Huanghai",
+    "西雅特": "SEAT",
+    "威兹曼": "Wiesmann",
+    "科尼赛克": "Koenigsegg",
+    "开瑞": "Karry",
+    "威麟": "Rely",
+    "瑞麒": "Riich",
+    "广汽吉奥": "GAC_Gonow",
+    "KTM": "KTM",
+    "一汽": "FAW",
+    "野马汽车": "Yema",
+    "GMC": "GMC",
+    "东风风神": "Aeolus",
+    "五菱汽车": "Wuling",
+    "Gumpert": "Gumpert",
+    "光冈": "Mitsuoka",
+    "AC Schnitzer": "AC_Schnitzer",
+    "Lorinser罗伦士": "Lorinser",
+    "江铃": "JMC",
+    "宝骏": "Baojun",
+    "蓝旗亚": "Lancia",
+    "启辰": "Venucia",
+    "理念": "Everus",
+    "Tramontana": "Tramontana",
+    "MELKUS": "Melkus",
+    "SPIRRA": "Spirra",
+    "迈凯伦": "McLaren",
+    "纳智捷": "Luxgen",
+    "Fisker": "Fisker",
+    "特斯拉": "Tesla",
+    "ABT": "ABT",
+    "TVR": "TVR",
+    "Noble": "Noble",
+    "Scion": "Scion",
+    "SSC": "SSC",
+    "凯佰赫": "KaiBoHe",
+    "博速": "Brabus",
+    "福迪": "Fudi",
+    "东风小康": "DFSK",
+    "北汽威旺": "Weiwang",
+    "依维柯": "Iveco",
+    "金龙": "King_Long",
+    "欧朗": "Oley",
+    "首望": "Shouwang",
+    "陕汽通家": "Tongjia",
+    "海格": "Higer",
+    "九龙": "Joylong",
+    "观致": "Qoros",
+    "Zenvo": "Zenvo",
+    "北京汽车制造厂": "BAW_Factory",
+    "大通": "Maxus",
+    "卡尔森": "Carlsson",
+    "达契亚": "Dacia",
+    "大迪": "Dadi",
+    "沃克斯豪尔": "Vauxhall",
+    "腾势": "Denza",
+    "思铭": "Ciimo",
+    "长安欧尚": "Oshan",
+    "恒天": "Hengtian",
+    "东风风行": "Forthing",
+    "五十铃": "Isuzu",
+    "摩根": "Morgan",
+    "DS": "DS",
+    "Hennessey": "Hennessey",
+    "Conquest": "Conquest",
+    "保斐利": "BaoFeiLi",
+    "北京汽车": "Beijing_Auto",
+    "如虎": "Ruf",
+    "金旅": "Golden_Dragon",
+    "弗那萨利": "Fornasari",
+    "上海": "Shanghai_Auto",
+    "BAC": "BAC",
+    "哈弗": "Haval",
+    "之诺": "Zinoro",
+    "朗世": "Langshi",
+    "华骐": "Huaqi",
+    "新凯": "Xinkai",
+    "佩奇奥": "Peugeot_Classic",
+    "东风风度": "Fengdu",
+    "Icona": "Icona",
+    "Caterham": "Caterham",
+    "GAZ": "GAZ",
+    "开利": "Kaili",
+    "潍柴英致": "Enranger",
+    "Rinspeed": "Rinspeed",
+    "成功汽车": "Chenggong",
+    "新龙马汽车": "New_Longma",
+    "DeLorean": "DeLorean",
+    "卡威": "Kawei",
+    "塔塔": "Tata",
+    "TECHART": "TechArt",
+    "北汽幻速": "Huansu",
+    "陆地方舟": "Lufangzhou",
+    "赛麟": "Saleen",
+    "知豆": "Zhido",
+    "谷歌": "Google",
+    "北汽新能源": "BJEV",
+    "佳跃": "Jiayue",
+    "骐铃汽车": "Qiling",
+    "Elemental": "Elemental",
+    "开沃汽车": "Skywell",
+    "凯翼": "Cowin",
+    "雷丁": "Letin",
+    "Datsun": "Datsun",
+    "全球鹰": "Global_Eagle",
+    "华颂": "Huasong",
+    "安凯客车": "Ankai",
+    "乔治·巴顿": "George_Barton",
+    "Venturi": "Venturi",
+    "卡升": "Kasheng",
+    "领志": "Lingzhi",
+    "斯太尔": "Steyr",
+    "RENOVO": "Renovo",
+    "nanoFLOWCELL": "NanoFlowcell",
+    "MAGNA": "Magna",
+    "GTA": "GTA",
+    "宝沃": "Borgward",
+    "御捷": "Yogomo",
+    "W Motors": "W_Motors",
+    "Donkervoort": "Donkervoort",
+    "前途": "Qiantu",
+    "TOROIDION": "Toroidion",
+    "华利": "Huali",
+    "斯达泰克": "Startech",
+    "Rezvani": "Rezvani",
+    "霍顿": "Holden",
+    "LOCAL MOTORS": "Local_Motors",
+    "欧联": "Oulian",
+    "游侠": "Youxia",
+    "拉达": "Lada",
+    "华凯": "Huakai",
+    "YAMAHA": "Yamaha",
+    "Faraday Future": "Faraday_Future",
+    "VLF Automotive": "VLF",
+    "Mahindra": "Mahindra",
+    "Arash": "Arash",
+    "锐马克": "Rimac",
+    "Apollo": "Apollo",
+    "Radical": "Radical",
+    "泰克鲁斯·腾风": "Techrules",
+    "宾尼法利纳": "Pininfarina",
+    "SIN CARS": "SIN_Cars",
+    "东风风光": "Fengon",
+    "华泰新能源": "Hawtai_EV",
+    "雷诺三星": "Renault_Samsung",
+    "长江EV": "Yangtze_EV",
+    "LeSEE": "LeSEE",
+    "车和家": "CHJ_Auto",
+    "汉腾汽车": "Hanteng",
+    "Mazzanti": "Mazzanti",
+    "SWM斯威汽车": "SWM",
+    "江铃集团新能源": "JMEV",
+    "比速汽车": "Bisu",
+    "ARCFOX极狐": "Arcfox",
+    "艾康尼克": "Iconiq",
+    "Inferno": "Inferno",
+    "小鹏": "XPeng",
+    "ALPINA": "Alpina",
+    "GLM": "GLM",
+    "广通客车": "Guangtong",
+    "领克": "Lynk_Co",
+    "电咖": "Dearcc",
+    "奇点汽车": "Singulato",
+    "魏牌": "Wey",
+    "蔚来": "NIO",
+    "Lucid": "Lucid",
+    "Vanda Electric": "Vanda",
+    "Italdesign": "Italdesign",
+    "正道汽车": "Zhengdao",
+    "威马汽车": "Weltmeister",
+    "Agile Automotive": "Agile",
+    "昶洧": "Changwei",
+    "长安凯程": "Kaicheng",
+    "NEVS国能汽车": "NEVS",
+    "瑞驰汽车": "Ruichi",
+    "君马汽车": "Junma",
+    "宇通客车": "Yutong",
+    "长安跨越": "Kuayue",
+    "北汽道达": "Daoda",
+    "拜腾": "Byton",
+    "ATS": "ATS",
+    "国金汽车": "Guojin",
+    "宝腾": "Proton",
+    "鑫源汽车": "Xinyuan",
+    "裕路": "Yulu",
+    "Polestar极星": "Polestar",
+    "哪吒汽车": "Neta",
+    "Aria": "Aria",
+    "埃安": "Aion",
+    "Jannarelly": "Jannarelly",
+    "绿驰": "Lvchi",
+    "云雀汽车": "Yunque",
+    "零跑汽车": "Leapmotor",
+    "捷途": "Jetour",
+    "LEVC": "LEVC",
+    "Corbellati": "Corbellati",
+    "Cupra": "Cupra",
+    "拉共达": "Lagonda",
+    "新特汽车": "Singulato_EV",
+    "SERES赛力斯": "Seres",
+    "东风·瑞泰特": "Ruitete",
+    "爱驰": "Aiways",
+    "小猬汽车": "Xiaowei",
+    "广汽集团": "GAC",
+    "思皓": "Sehol",
+    "欧拉": "Ora",
+    "北京清行": "Qingxing",
+    "LITE": "LITE",
+    "红星汽车": "Hongxing",
+    "容大智造": "Rongda",
+    "Micro": "Micro",
+    "天际汽车": "Enovate",
+    "Aurus": "Aurus",
+    "大乘汽车": "Docan",
+    "Vinfast": "Vinfast",
+    "领途汽车": "Lingtu",
+    "理想汽车": "Li_Auto",
+    "罗夫哈特": "Rolf_Hart",
+    "Atlis": "Atlis",
+    "华人运通": "Human_Horizons",
+    "敏安汽车": "Minan",
+    "星途": "Exeed",
+    "宝骐汽车": "Baoqi",
+    "RIVIAN": "Rivian",
+    "Karma": "Karma",
+    "AEV ROBOTICS": "AEV",
+    "Dianchè": "Dianche",
+    "钧天": "Juntian",
+    "Hispano Suiza": "Hispano_Suiza",
+    "捷达": "Jetta",
+    "Share2Drive": "Share2Drive",
+    "Puritalia": "Puritalia",
+    "GFG Style": "GFG_Style",
+    "博郡汽车": "Bordrin",
+    "Piëch Automotive": "Piech",
+    "Mole": "Mole",
+    "Ginetta": "Ginetta",
+    "车驰汽车": "Chechi",
+    "清源汽车": "Qingyuan",
+    "国机智骏": "Guoji_Zhijun",
+    "GYON": "GYON",
+    "捷尼赛思": "Genesis",
+    "格罗夫": "Grove",
+    "吉利几何": "Geometry",
+    "迈莎锐": "Mansory",
+    "银隆新能源": "Yinlong",
+    "合创汽车": "Hozon",
+    "Sono Motors": "Sono",
+    "AUXUN傲旋": "Auxun",
+    "Ultima": "Ultima",
+    "De Tomaso": "De_Tomaso",
+    "迈迈": "Maimai",
+    "远程": "YuanCheng",
+    "高合汽车": "HiPhi",
+    "Fresco": "Fresco",
+    "Drako": "Drako",
+    "汉龙汽车": "Hanlong",
+    "比德文汽车": "Bidewen",
+    "SHELBY": "Shelby",
+    "Canoo": "Canoo",
+    "Bollinger Motors": "Bollinger",
+    "FOX Automotive": "FOX",
+    "铂驰": "Bochi",
+    "中国重汽VGV": "VGV",
+    "Gemballa": "Gemballa",
+    "Neuron EV": "Neuron",
+    "Aspark": "Aspark",
+    "野马新能源": "Yema_EV",
+    "一汽凌河": "Linghe",
+    "创维汽车": "Skyworth",
+    "Lordstown Motors": "Lordstown",
+    "上喆": "Shangzhe",
+    "TOGG": "TOGG",
+    "SONY": "Sony",
+    "大运": "Dayun",
+    "东风富康": "Fukang",
+    "Troller": "Troller",
+    "瓦滋": "UAZ",
+    "VANTAS": "Vantas",
+    "APEX": "APEX",
+    "Czinger": "Czinger",
+    "Vega Innovations": "Vega",
+    "Nikola": "Nikola",
+    "INKAS": "Inkas",
+    "Hudson": "Hudson",
+    "睿蓝汽车": "Ruilang",
+    "DAVID BROWN": "David_Brown",
+    "IED": "IED",
+    "金冠汽车": "Jinguan",
+    "凌宝汽车": "Lingbao",
+    "Triton": "Triton",
+    "Elektron": "Elektron",
+    "英力士掷弹兵": "Ineos",
+    "Ariel": "Ariel",
+    "岚图汽车": "Voyah",
+    "神州": "Shenzhou",
+    "IZERA": "Izera",
+    "恒驰": "Hengchi",
+    "IMSA英飒": "IMSA",
+    "GMA": "GMA",
+    "Aviar": "Aviar",
+    "Hyperion": "Hyperion",
+    "速达": "Suda",
+    "飞碟汽车": "UFO_Auto",
+    "Touring Superleggera": "Touring",
+    "SONGSAN MOTORS": "Songsan",
+    "东风氢舟": "Qingzhou",
+    "AM晓澳": "AM_Xiaoao",
+    "比克汽车": "Bike",
+    "LUMMA": "Lumma",
+    "华晨新日": "Huachen_Xinri",
+    "摩登汽车": "Modern",
+    "龙程汽车": "Longcheng",
+    "WALD": "Wald",
+    "宏远汽车": "Hongyuan",
+    "智己汽车": "IM_Motors",
+    "朋克汽车": "Punk_Auto",
+    "Mobilize": "Mobilize",
+    "东风御风": "Yufeng",
+    "RAM": "RAM",
+    "G-Power": "G_Power",
+    "Novitec": "Novitec",
+    "dÄHLer": "Daehler",
+    "极氪": "Zeekr",
+    "小虎": "Xiaohu",
+    "坦克": "Tank",
+    "Frangivento": "Frangivento",
+    "Spofec": "Spofec",
+    "NEXT LEVEL": "Next_Level",
+    "Theon Design": "Theon_Design",
+    "GUNTHER WERKS": "Gunther_Werks",
+    "奇鲁汽车": "Qilu",
+    "VIRITECH": "Viritech",
+    "HOFELE": "Hofele",
+    "雅升汽车": "Yasheng",
+    "Kimera": "Kimera",
+    "恒润汽车": "Hengrun",
+    "Manhart": "Manhart",
+    "Pogea Racing": "Pogea",
+    "北汽瑞翔": "Ruixiang",
+    "BAO": "BAO",
+    "易电易行": "Yidian_Yixing",
+    "瑞腾汽车": "Ruiteng",
+    "iCAR": "iCAR",
+    "橙仕": "Chengshi",
+    "Posaidon": "Posaidon",
+    "TopCar": "TopCar",
+    "电动屋": "EV_House",
+    "Bowler": "Bowler",
+    "申龙汽车": "Shenlong",
+    "E-Legend": "E_Legend",
+    "KHANN": "Khann",
+    "Continental": "Continental",
+    "百智新能源": "Baizhi_EV",
+    "奇瑞新能源": "Chery_EV",
+    "G&B Design": "GB_Design",
+    "小米汽车": "Xiaomi_Auto",
+    "上汽集团": "SAIC",
+    "法诺新能源": "Fano",
+    "MILITEM": "Militem",
+    "Spyros Panopoulos": "Spyros",
+    "智点汽车": "Zhidian",
+    "Foxtron": "Foxtron",
+    "莱茵汽车": "Rhein_Auto",
+    "华梓汽车": "Huazi",
+    "EdisonFuture": "EdisonFuture",
+    "克蒂汽车": "Kedi",
+    "阿维塔": "Avatr",
+    "沙龙汽车": "Salon_Auto",
+    "轻橙时代": "Qingcheng",
+    "WayRay": "WayRay",
+    "伟昊汽车": "Weihao",
+    "克慕勒": "Kemule",
+    "鸿蒙智行": "Harmony_Auto",
+    "智行盒子": "Zhixing_Box",
+    "自游家": "Ziyoujia",
+    "Karlmann King": "Karlmann_King",
+    "Moke": "Moke",
+    "安徽猎豹": "Anhui_Leopaard",
+    "INDI": "INDI",
+    "极越": "Jiyue",
+    "悠跑科技": "Youpao",
+    "STI": "STI",
+    "LIMGENE凌际": "Limgene",
+    "拓锐斯特": "Tuoruisite",
+    "DEUS Automobiles": "DEUS",
+    "万象汽车": "Wanxiang",
+    "智锐汽车": "Zhirui",
+    "Abarth": "Abarth",
+    "江淮瑞风": "Refine",
+    "AZNOM": "Aznom",
+    "新吉奥": "Xinji_Auto",
+    "焜驰": "Kunchi",
+    "Alpine": "Alpine",
+    "深蓝汽车": "Deepal",
+    "Lightyear": "Lightyear",
+    "Electra Meccanica": "Electra_Meccanica",
+    "Delage": "Delage",
+    "Radford": "Radford",
+    "吉利雷达": "Radar_Auto",
+    "维努斯": "Venus_Auto",
+    "百度Apollo": "Baidu_Apollo",
+    "Meyers Manx": "Meyers_Manx",
+    "远航汽车": "Yuanhang",
+    "猛士": "Mengshi",
+    "江南汽车": "Jiangnan_Auto",
+    "AEHRA": "AEHRA",
+    "越界": "Yuejie",
+    "NamX": "NamX",
+    "悠宝利": "Youbaoli",
+    "e.GO": "e_GO",
+    "Hopium": "Hopium",
+    "XEV": "XEV",
+    "迈越": "Maiyue",
+    "BeyonCa": "BeyonCa",
+    "仰望": "Yangwang",
+    "LIUX": "Liux",
+    "翼刻": "Yike",
+    "Alpha Motor": "Alpha_Motor",
+    "777": "777",
+    "大力牛魔王": "Dali_Niu",
+    "金琥新能源": "Jinhu_EV",
+    "Munro": "Munro",
+    "Praga": "Praga",
+    "盛唐": "Shengtang",
+    "国吉商用车": "Guoji_CV",
+    "Bertone": "Bertone",
+    "阿尔特": "Art",
+    "戴姆勒": "Daimler",
+    "3D Design": "3D_Design",
+    "AFEELA": "Afeela",
+    "珑致": "Longzhi",
+    "未奥汽车": "Weiao",
+    "凯马": "Kaima",
+    "吉利银河": "Galaxy",
+    "江铃晶马汽车": "Jingma",
+    "方程豹": "Fangchengbao",
+    "曹操汽车": "CaoCao_Auto",
+    "蓝电": "Landian",
+    "运良汽车": "Yunliang",
+    "长安启源": "Qiyuan",
+    "江淮钇为": "Yiwei",
+    "阿莫迪罗": "Amodiro",
+    "超境汽车": "Chaojing",
+    "AC Cars": "AC_Cars",
+    "蓝擎汽车": "Lanqing",
+    "菱势汽车": "Lingshi",
+    "ROX极石": "ROX",
+    "广汽昊铂": "Haobo",
+    "AIM": "AIM",
+    "江淮汽车": "JAC_Auto",
+    "雷驰汽车": "Leichi",
+    "智界": "Zhijie",
+    "Bizzarrini": "Bizzarrini",
+    "东风奕派": "Yipai",
+    "灵悉": "Lingxi",
+    "景飞汽车": "Jingfei",
+    "恒信致远": "Hengxin_Zhiyuan",
+    "巴菲特汽车": "Buffett_Auto",
+    "中国重汽": "Sinotruk",
+    "Revo Zero": "Revo_Zero",
+    "欧铃汽车": "Ouling",
+    "Mullen": "Mullen",
+    "世极": "Shiji",
+    "吉祥汽车": "Jixiang_Auto",
+    "北汽泰普": "BAW_Taipu",
+    "AITO 问界": "AITO",
+    "礼骊汽车": "Lili_Auto",
+    "烨": "Ye",
+    "乐道": "Ledao",
+    "道朗格": "Daolangge",
+    "骐蔚汽车": "Qiwei",
+    "阿娜亚": "Anaya",
+    "212": "212",
+    "汇天": "Huitian",
+    "Red Bull": "Red_Bull",
+    "魁士": "Kuishi",
+    "KALMAR": "Kalmar",
+    "星海狮": "Xinghaishi",
+    "华东汽车": "Huadong",
+    "Scout": "Scout",
+    "奥迪AUDI": "Audi_AUDI",
+    "骏驰": "Junchi",
+    "予风汽车": "Yufeng_Auto",
+    "firefly萤火虫": "Firefly",
+    "福田卡文汽车": "Foton_Kawen",
+    "Faraday X": "Faraday_X",
+    "仁拓博歌": "Rentuo_Boge",
+    "示界": "Shijie",
+    "奇瑞风云": "Chery_Fengyun",
+    "普曼·巅峰": "Puman_Dianfeng",
+    "富古汽车": "Fugu",
+    "金龙礼宾": "King_Long_Limousine",
+    "Giamaro": "Giamaro",
+    "Bovensiepen": "Bovensiepen",
+    "万达客车": "Wanda_Bus",
+    "卡驰汽车": "Kachi",
+    "捷途山海": "Jetour_Shanhai",
+    "拉帝": "Ladi",
+    "中通客车": "Zhongtong_Bus",
+    "沃勒汽车": "Wole",
+    "赫菲特汽车": "Hefeite",
+    "尊界": "Zunjie",
+    "尚界": "Shangjie",
+    "享界": "Xiangjie",
+    "纵横": "Zongheng",
+    "追觅": "Zhuimi",
+    "埃尚": "Aishang",
+    "瑞一汽车": "Ruiyi",
+    "中意房车": "Zhongyi_RV",
+    "亚特房车": "Yate_RV",
+    "霞客乐房车": "Xiakele_RV",
+    "赛德房车": "Saide_RV",
+    "诺马迪森房车": "Nuomadisen_RV",
+    "巨威房车": "Juwe_RV",
+    "赛沸尔房车": "Saifeier_RV",
+    "旌航房车": "Jinghang_RV",
+    "江铃集团房车": "JMC_RV",
+    "宇通房车": "Yutong_RV",
+    "览众房车": "Lanzhong_RV",
+    "趣蜂房车": "Qufeng_RV",
+    "皓旅房车": "Haolv_RV",
+    "上汽跃进": "SAIC_Yuejin",
+    "启境": "Qijing",
+    "大驰房车": "Dachi_RV",
+    "星程耀": "Xingchengyao",
+    "沃森威尔": "Watson_Wells",
+    "货拉拉多拉汽车": "HuoLaLa_Auto",
+    "Santana": "Santana",
+    "CEER": "CEER",
+    "领汇": "Linghui",
+    "奕境": "Yijing",
+    "瑞弗房车": "Ruifu_RV",
+    "北方房车": "Beifang_RV",
+    "佰斯威": "Baisiwei",
+    "奇瑞QQ": "Chery_QQ",
+    "华境": "Huajing",
+    "飞翔": "Feixiang",
+    "亚星房车": "Yaxing_RV",
+    "FREELANDER 神行者": "Freelander",
+    "Lepas": "Lepas",
+    "MONTX领越": "Montx",
+    "驰远": "Chiyuan",
+    "宏运": "Hongyun",
+    "美景房车": "Meijing_RV",
+}
+def get_brand_info(brand_name_cn):
+    """Получает английское название бренда."""
+    if brand_name_cn in BRAND_TRANSLATIONS:
+        return BRAND_TRANSLATIONS[brand_name_cn]
+    # Если название уже на английском
+    if all(ord(c) < 128 for c in brand_name_cn):
+        return brand_name_cn.replace(' ', '_')
+    # Для неизвестных — используем хеш
+    return f"Brand_{hash(brand_name_cn) % 10000}"
+
+def create_driver():
+    options = webdriver.ChromeOptions()
+    options.add_argument("--headless")
+    options.add_argument("--no-sandbox")
+    options.add_argument("--disable-dev-shm-usage")
+    options.add_argument("--disable-gpu")
+    options.page_load_strategy = 'none'
+    service = Service(ChromeDriverManager().install())
+    return webdriver.Chrome(service=service, options=options)
+def load_progress():
+    """Загружает прогресс. Теперь хранит скачанные модели."""
+    if os.path.exists(PROGRESS_FILE):
+        try:
+            with open(PROGRESS_FILE, 'r', encoding='utf-8') as f:
+                data = json.load(f)
+            # Проверяем новый формат
+            if 'processed_brands' in data:
+                return data
+            # Конвертируем старый формат
+            if 'processed' in data:
+                return {
+                    'processed_brands': data.get('processed', []),
+                    'downloaded_models': [],
+                    'total_images': data.get('total_images', 0)
+                }
+        except:
+            pass
+    return {'processed_brands': [], 'downloaded_models': [], 'total_images': 0}
+
+def save_progress(prog):
+    prog["last_update"] = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    with open(PROGRESS_FILE, 'w', encoding='utf-8') as f:
+        json.dump(prog, f, ensure_ascii=False, indent=2)
+
+def is_model_downloaded(progress, brand_name, model_name):
+    """Проверяет, скачана ли уже эта модель."""
+    model_key = f"{brand_name}/{model_name}"
+    return model_key in progress.get('downloaded_models', [])
+def mark_model_downloaded(progress, brand_name, model_name):
+    """Отмечает модель как скачанную."""
+    model_key = f"{brand_name}/{model_name}"
+    if 'downloaded_models' not in progress:
+        progress['downloaded_models'] = []
+    if model_key not in progress['downloaded_models']:
+        progress['downloaded_models'].append(model_key)
+
+def is_brand_processed(progress, brand_name):
+    """Проверяет, обработан ли бренд полностью."""
+    return brand_name in progress.get('processed_brands', [])
+
+def mark_brand_processed(progress, brand_name):
+    """Отмечает бренд как полностью обработанный."""
+    if 'processed_brands' not in progress:
+        progress['processed_brands'] = []
+    if brand_name not in progress['processed_brands']:
+        progress['processed_brands'].append(brand_name)
+# Словарь автомобильных терминов для быстрого перевода
+AUTO_TERMS = {
+    "外观": "Exterior",
+    "内饰": "Interior",
+    "座椅": "Seats",
+    "细节": "Details",
+    "官图": "Official",
+    "全部": "All",
+    "进口": "Import",
+    "新能源": "EV",
+    "汽车": "Auto",
+    "电动": "Electric",
+    "混动": "Hybrid",
+    "插电": "PHEV",
+    "纯电": "BEV",
+    "全新": "New",
+    "车系": "Series",
+    "停售": "Discontinued",
+    "在售": "On_Sale",
+    "即将上市": "Coming_Soon",
+    "未售": "Not_Sold",
+}
+def translate_text(text, target_lang='en'):
+    """Переводит текст на английский. Если не получается — возвращает оригинал."""
+    if not text:
+        return text
+
+    # Если текст уже на английском — не переводим
+    if all(ord(c) < 128 for c in text):
+        return text
+
+    # Проверяем словарь терминов
+    if text in AUTO_TERMS:
+        return AUTO_TERMS[text]
+
+    # Пробуем перевести через Google Translate
+    try:
+        translator = GoogleTranslator(source='auto', target=target_lang)
+        result = translator.translate(text)
+        if result and result != text:
+            return result.replace(' ', '_')
+    except:
+        pass
+
+    # Если перевод не удался — возвращаем оригинал
+    return text
+def sanitize_name(name):
+    """Очищает имя для папки, переводя китайские названия."""
+    # Сначала переводим
+    translated = translate_text(name)
+    # Заменяем недопустимые символы
+    result = re.sub(r'[\\/:*?"<>|]', '_', translated)
+    # Убираем лишние пробелы и подчёркивания
+    result = re.sub(r'_+', '_', result).strip('_')
+    # Ограничиваем длину
+    if len(result) > 80:
+        result = result[:80]
+    return result
+    sanitize = sanitize_name
+def get_brand_info(brand_name_cn):
+    """Получает английское название бренда."""
+    # Проверяем словарь
+    if brand_name_cn in BRAND_TRANSLATIONS:
+        return BRAND_TRANSLATIONS[brand_name_cn]
+    # Если название уже на английском — оставляем как есть
+    if all(ord(c) < 128 for c in brand_name_cn):
+        return brand_name_cn.replace(' ', '_')
+    # Транслитерация китайских иероглифов (упрощённая)
+    # Для неизвестных брендов используем пиньинь-подобную транслитерацию
+    result = brand_name_cn
+    for cn, en in [("汽车", "Auto"), ("新能源", "EV"), ("进口", "Import"), ("安徽", "Anhui")]:
+        result = result.replace(cn, en)
+    # Если всё ещё есть иероглифы — используем ID бренда
+    if any('\u4e00' <= c <= '\u9fff' for c in result):
+        result = f"Brand_{hash(brand_name_cn) % 10000}"
+    return sanitize_name(result)
+
+def get_models(driver, brand_id):
+    """Получает список моделей бренда с повторными попытками."""
+    url = f"{BASE_URL}/cars/imglist-{brand_id}-x-x-1.html"
+for attempt in range(3):
+        try:
+            driver.get(url)
+            # Ждём до 60 секунд (для тяжёлых страниц)
+            WebDriverWait(driver, 60).until(
+                EC.presence_of_element_located((By.ID, "__NEXT_DATA__"))
+            )
+            time.sleep(1)
+
+            html = driver.page_source
+            match = re.search(r'<script id="__NEXT_DATA__"[^>]*>(.*?)</script>', html, re.DOTALL)
+            if not match:
+                continue
+
+            data = json.loads(match.group(1))
+            props = data['props']['pageProps']
+
+            # Ищем fctinfo
+            fctinfo = None
+            if 'seriesList' in props and 'fctinfo' in props['seriesList']:
+                fctinfo = props['seriesList']['fctinfo']
+            elif 'carListInfo' in props and 'series' in props['carListInfo']:
+                fctinfo = props['carListInfo']['series']['fctinfo']
+            elif 'carListInfo' in props and 'fctinfo' in props['carListInfo']:
+                fctinfo = props['carListInfo']['fctinfo']
+
+            if not fctinfo:
+                continue
+
+            models = []
+            for factory in fctinfo:
+                for series in factory.get('list', []):
+                    models.append({
+                        "factory_name": factory['name'],
+                        "factory_id": factory['id'],
+                        "series_name": series['seriesname'],
+                        "series_id": series['seriesid']
+                    })
+
+
+            if models:
+                return models
+
+        except Exception as e:
+            time.sleep(3)
+
+    return []
+
+def get_specs(driver, brand_id, factory_id, series_id, type_id):
+    """Получает модификации."""
+    url = f"{BASE_URL}/cars/imglist-{brand_id}-{factory_id}-{series_id}-x-{type_id}-x-x-x-x-1.html"
+    print(f"      🔗 Категория: {url}")
+    driver.get(url)
+    try:
+        WebDriverWait(driver, 10).until(EC.presence_of_element_located((By.ID, "__NEXT_DATA__")))
+        time.sleep(0.2)
+    except:
+        return []
+
+    html = driver.page_source
+    match = re.search(r'<script id="__NEXT_DATA__"[^>]*>(.*?)</script>', html, re.DOTALL)
+    if not match:
+        return []
+
+    try:
+        speclist = json.loads(match.group(1))['props']['pageProps']['SpecPicList']['speclist']
+    except:
+        return []
+
+
+    specs = []
+    for spec in speclist:
+        spec_name = spec['specname']
+        year_match = re.search(r'(\d{4})款', spec_name)
+        if year_match:
+            year = year_match.group(1)
+            name_part = spec_name.replace(year_match.group(0), '').strip()
+            folder_name = f"{year}_{name_part.replace(' ', '_')}"
+        else:
+            folder_name = spec_name.replace(' ', '_')
+        specs.append({
+            "spec_id": spec['specid'],
+            "folder_name": sanitize_name(folder_name)
+        })
+    return specs
+
+def download_photos(driver, brand_id, factory_id, series_id, spec_id, type_id, save_dir):
+    """Скачивает фото."""
+    url = f"{BASE_URL}/cars/imglist-{brand_id}-{factory_id}-{series_id}-{spec_id}-{type_id}-x-x-x-x-1.html"
+    if spec_id != 'x':
+        print(f"        🔗 Модификация: {url}")
+
+    driver.get(url)
+    try:
+        WebDriverWait(driver, 10).until(EC.presence_of_element_located((By.ID, "__NEXT_DATA__")))
+        time.sleep(0.2)
+    except:
+        return 0
+
+    html = driver.page_source
+    match = re.search(r'<script id="__NEXT_DATA__"[^>]*>(.*?)</script>', html, re.DOTALL)
+    if not match:
+        return 0
+
+    try:
+        speclist = json.loads(match.group(1))['props']['pageProps']['SpecPicList']['speclist']
+    except:
+        return 0
+
+    saved = 0
+    for spec in speclist:
+        for pic in spec.get('piclist', []):
+            pic_url = pic.get('picpath', '')
+            if not pic_url:
+                continue
+            if pic_url.startswith('//'):
+                pic_url = 'https:' + pic_url
+
+            filename = pic_url.split('/')[-1]
+            filepath = os.path.join(save_dir, filename)
+
+            if os.path.exists(filepath):
+                saved += 1
+                continue
+
+            try:
+                resp = requests.get(pic_url, timeout=10, headers={'User-Agent': 'Mozilla/5.0'})
+                if resp.status_code == 200 and len(resp.content) > 10000:
+                    os.makedirs(save_dir, exist_ok=True)
+                    with open(filepath, 'wb') as f:
+                        f.write(resp.content)
+                    saved += 1
+            except:
+                continue
+    return saved
+
+# ==================== ГЛАВНЫЙ ЦИКЛ ====================
+
+print("🚀 ФИНАЛЬНАЯ ЗАГРУЗКА (с сохранением по моделям)")
+print(f"📅 {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
+print("="*60)
+
+with open(BRANDS_FILE, 'r', encoding='utf-8') as f:
+    brands_dict = json.load(f)
+
+print(f"📋 Загружено брендов: {len(brands_dict)}")
+
+progress = load_progress()
+print(f"✅ Полностью обработано брендов: {len(progress.get('processed_brands', []))}")
+print(f"✅ Скачано моделей: {len(progress.get('downloaded_models', []))}")
+print(f"📸 Всего фото: {progress.get('total_images', 0)}")
+
+# Отбираем необработанные бренды
+remaining = {k: v for k, v in brands_dict.items()
+             if not is_brand_processed(progress, k)}
+print(f"📋 Осталось брендов: {len(remaining)}")
+
+if not remaining:
+    print("✅ Все бренды обработаны!")
+    exit()
+
+driver = create_driver()
+grand_total = progress.get('total_images', 0)
+
+for brand_name_cn, brand_id in remaining.items():
+    brand_name_en = get_brand_info(brand_name_cn)
+
+    print(f"\n{'='*60}")
+    print(f"🏭 {brand_name_en} (оригинал: {brand_name_cn}, ID: {brand_id})")
+    print(f"🔗 Страница бренда: {BASE_URL}/cars/imglist-{brand_id}-x-x-1.html")
+
+    models = get_models(driver, brand_id)
+    if not models:
+        print(f"  ⚠️ Нет моделей, пропускаем")
+        mark_brand_processed(progress, brand_name_cn)
+        save_progress(progress)
+        continue
+
+    print(f"  📋 Всего моделей: {len(models)}")
+
+    # Проверяем, сколько моделей уже скачано
+    downloaded_count = sum(1 for m in models
+                          if is_model_downloaded(progress, brand_name_en,
+                                                 sanitize_name(m['series_name'])))
+    print(f"  ✅ Уже скачано: {downloaded_count}")
+    print(f"  🔄 Осталось скачать: {len(models) - downloaded_count}")
+
+    brand_total = 0
+    all_models_downloaded = True
+
+    for model in models:
+        series_name = sanitize_name(model['series_name'])
+
+        # ПРОПУСКАЕМ уже скачанные модели
+        if is_model_downloaded(progress, brand_name_en, series_name):
+            print(f"\n  🚗 {series_name} — УЖЕ СКАЧАНА, пропускаем")
+            continue
+
+        factory_name = sanitize_name(model['factory_name'])
+        factory_id = model['factory_id']
+        series_id = model['series_id']
+
+        print(f"\n  🚗 {series_name} (ID: {series_id})")
+        model_total = 0
+
+        for type_id, type_name in CATEGORIES.items():
+            specs = get_specs(driver, brand_id, factory_id, series_id, type_id)
+
+            if not specs:
+                save_dir = os.path.join(DRIVE_DIR, "dataset", brand_name_en, factory_name, series_name, type_name)
+                saved = download_photos(driver, brand_id, factory_id, series_id, 'x', type_id, save_dir)
+                if saved > 0:
+                    print(f"    📸 {type_name}: {saved} фото")
+                    model_total += saved
+            else:
+                for spec in specs:
+                    spec_folder = sanitize_name(spec['folder_name'])
+                    save_dir = os.path.join(DRIVE_DIR, "dataset", brand_name_en, factory_name, series_name, spec_folder, type_name)
+                    saved = download_photos(driver, brand_id, factory_id, series_id, spec['spec_id'], type_id, save_dir)
+                    if saved > 0:
+                        print(f"    📸 {type_name}/{spec_folder}: {saved} фото")
+                        model_total += saved
+
+            time.sleep(0.2)
+
+        if model_total > 0:
+            # Отмечаем модель как скачанную
+            mark_model_downloaded(progress, brand_name_en, series_name)
+            brand_total += model_total
+            grand_total += model_total
+            progress['total_images'] = grand_total
+            save_progress(progress)
+            print(f"  ✅ Модель сохранена: {model_total} фото")
+        else:
+            print(f"  ⚠️ Не удалось скачать фото для этой модели")
+            all_models_downloaded = False
+
+    # Если все модели скачаны — отмечаем бренд как обработанный
+    if all_models_downloaded or len(models) == downloaded_count + (brand_total > 0 and all_models_downloaded):
+        mark_brand_processed(progress, brand_name_cn)
+        print(f"\n  ✅ Бренд {brand_name_en} полностью завершён!")
+    else:
+        print(f"\n  ⚠️ Бренд {brand_name_en} обработан частично (продолжим при следующем запуске)")
+
+    print(f"  📸 Всего фото для бренда: {brand_total}")
+    save_progress(progress)
+
+driver.quit()
+
+print(f"Загрузка завершена!")
+print(f"Полностью обработано брендов: {len(progress.get('processed_brands', []))}")
+print(f"Скачано моделей: {len(progress.get('downloaded_models', []))}")
+print(f"Всего фото: {grand_total}")
+print(f"Папка: {os.path.join(DRIVE_DIR, 'dataset')}")
