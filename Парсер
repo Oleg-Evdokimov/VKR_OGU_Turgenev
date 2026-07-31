@@ -968,27 +968,27 @@ def download_photos(driver, brand_id, factory_id, series_id, spec_id, type_id, s
 
 # ==================== ГЛАВНЫЙ ЦИКЛ ====================
 
-print("🚀 ФИНАЛЬНАЯ ЗАГРУЗКА (с сохранением по моделям)")
-print(f"📅 {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
+print("ФИНАЛЬНАЯ ЗАГРУЗКА (с сохранением по моделям)")
+print(f"{datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
 print("="*60)
 
 with open(BRANDS_FILE, 'r', encoding='utf-8') as f:
     brands_dict = json.load(f)
 
-print(f"📋 Загружено брендов: {len(brands_dict)}")
+print(f"Загружено брендов: {len(brands_dict)}")
 
 progress = load_progress()
-print(f"✅ Полностью обработано брендов: {len(progress.get('processed_brands', []))}")
-print(f"✅ Скачано моделей: {len(progress.get('downloaded_models', []))}")
-print(f"📸 Всего фото: {progress.get('total_images', 0)}")
+print(f"Полностью обработано брендов: {len(progress.get('processed_brands', []))}")
+print(f"Скачано моделей: {len(progress.get('downloaded_models', []))}")
+print(f"Всего фото: {progress.get('total_images', 0)}")
 
 # Отбираем необработанные бренды
 remaining = {k: v for k, v in brands_dict.items()
              if not is_brand_processed(progress, k)}
-print(f"📋 Осталось брендов: {len(remaining)}")
+print(f"Осталось брендов: {len(remaining)}")
 
 if not remaining:
-    print("✅ Все бренды обработаны!")
+    print("Все бренды обработаны!")
     exit()
 
 driver = create_driver()
@@ -1003,7 +1003,7 @@ for brand_name_cn, brand_id in remaining.items():
 
     models = get_models(driver, brand_id)
     if not models:
-        print(f"  ⚠️ Нет моделей, пропускаем")
+        print(f"  Нет моделей, пропускаем")
         mark_brand_processed(progress, brand_name_cn)
         save_progress(progress)
         continue
@@ -1014,8 +1014,8 @@ for brand_name_cn, brand_id in remaining.items():
     downloaded_count = sum(1 for m in models
                           if is_model_downloaded(progress, brand_name_en,
                                                  sanitize_name(m['series_name'])))
-    print(f"  ✅ Уже скачано: {downloaded_count}")
-    print(f"  🔄 Осталось скачать: {len(models) - downloaded_count}")
+    print(f"  Уже скачано: {downloaded_count}")
+    print(f"  Осталось скачать: {len(models) - downloaded_count}")
 
     brand_total = 0
     all_models_downloaded = True
@@ -1062,19 +1062,19 @@ for brand_name_cn, brand_id in remaining.items():
             grand_total += model_total
             progress['total_images'] = grand_total
             save_progress(progress)
-            print(f"  ✅ Модель сохранена: {model_total} фото")
+            print(f"  Модель сохранена: {model_total} фото")
         else:
-            print(f"  ⚠️ Не удалось скачать фото для этой модели")
+            print(f"  Не удалось скачать фото для этой модели")
             all_models_downloaded = False
 
     # Если все модели скачаны — отмечаем бренд как обработанный
     if all_models_downloaded or len(models) == downloaded_count + (brand_total > 0 and all_models_downloaded):
         mark_brand_processed(progress, brand_name_cn)
-        print(f"\n  ✅ Бренд {brand_name_en} полностью завершён!")
+        print(f"\n  Бренд {brand_name_en} полностью завершён!")
     else:
-        print(f"\n  ⚠️ Бренд {brand_name_en} обработан частично (продолжим при следующем запуске)")
+        print(f"\n  Бренд {brand_name_en} обработан частично (продолжим при следующем запуске)")
 
-    print(f"  📸 Всего фото для бренда: {brand_total}")
+    print(f"  Всего фото для бренда: {brand_total}")
     save_progress(progress)
 
 driver.quit()
